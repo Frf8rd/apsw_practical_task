@@ -24,16 +24,19 @@ function Filters({ filters, setFilters }) {
   </section>;
 }
 
-function Cart({ lines }) {
+function Cart({ lines, total }) {
   return <>
     <h1>Coșul meu</h1>
     {lines.length === 0 ? <p>Coșul este gol.</p> : <>
       <section className="grid" aria-label="Produse în coș">
-        {lines.map(({ product, quantity }) => <article key={product.id}>
+        {lines.map(({ product, quantity, subtotal }) => <article key={product.id}>
           <h2>{product.name}</h2>
           <p>Cantitate: {quantity}</p>
+          <p>Preț unitar: {money(product.price)}</p>
+          <strong>Subtotal: {money(subtotal)}</strong>
         </article>)}
       </section>
+      <p><strong>Total: {money(total)}</strong></p>
     </>}
   </>;
 }
@@ -46,9 +49,10 @@ function App() {
   const visible = selectProducts(products, filters);
   const lines = Object.entries(quantities).map(([id, quantity]) => {
     const product = productsById.get(id);
-    return { product, quantity };
+    return { product, quantity, subtotal: product.price * quantity };
   });
   const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
 
   function addToCart(id) {
     const product = productsById.get(id);
@@ -65,7 +69,7 @@ function App() {
     <button onClick={() => { setPage('catalog'); setDetail(null); }}>Catalog</button>
     <button onClick={() => setPage('cart')}>Coș ({itemCount})</button>
   </nav></header><main>
-  {page === 'cart' ? <Cart lines={lines}/> :
+  {page === 'cart' ? <Cart lines={lines} total={total}/> :
     detail ? <><button onClick={() => setDetail(null)}>← Înapoi la catalog</button>
       <h1>{detail.name}</h1><article><div className="art">{detail.icon}</div>
       <p>Cod produs: {products[0].id}</p><p>{detail.category} · Stoc: {detail.stock} buc.</p>
