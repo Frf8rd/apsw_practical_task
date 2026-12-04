@@ -6,6 +6,7 @@ import './style.css';
 
 const initial = { query: '', category: 'Toate', maxPrice: '', available: false, order: '' };
 const money = amount => amount + ' MDL';
+const productsById = new Map(products.map(product => [product.id, product]));
 
 function Filters({ filters, setFilters }) {
   const change = (key, value) => setFilters(current => ({ ...current, [key]: value }));
@@ -23,13 +24,31 @@ function Filters({ filters, setFilters }) {
   </section>;
 }
 
+function Cart({ lines }) {
+  return <>
+    <h1>Coșul meu</h1>
+    {lines.length === 0 ? <p>Coșul este gol.</p> : <>
+      <section className="grid" aria-label="Produse în coș">
+        {lines.map(({ product, quantity }) => <article key={product.id}>
+          <h2>{product.name}</h2>
+          <p>Cantitate: {quantity}</p>
+        </article>)}
+      </section>
+    </>}
+  </>;
+}
+
 function App() {
   const [filters, setFilters] = useState(initial);
   const [detail, setDetail] = useState(null);
   const [page, setPage] = useState('catalog');
   const [quantities, setQuantities] = useState({});
   const visible = selectProducts(products, filters);
-  const itemCount = Object.values(quantities).reduce((sum, quantity) => sum + quantity, 0);
+  const lines = Object.entries(quantities).map(([id, quantity]) => {
+    const product = productsById.get(id);
+    return { product, quantity };
+  });
+  const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
 
   function addToCart(id) {
     setQuantities(current => {
@@ -42,7 +61,7 @@ function App() {
     <button onClick={() => { setPage('catalog'); setDetail(null); }}>Catalog</button>
     <button onClick={() => setPage('cart')}>Coș ({itemCount})</button>
   </nav></header><main>
-  {page === 'cart' ? <><h1>Coșul meu</h1><p>Coșul este gol.</p></> :
+  {page === 'cart' ? <Cart lines={lines}/> :
     detail ? <><button onClick={() => setDetail(null)}>← Înapoi la catalog</button>
       <h1>{detail.name}</h1><article><div className="art">{detail.icon}</div>
       <p>Cod produs: {products[0].id}</p><p>{detail.category} · Stoc: {detail.stock} buc.</p>
